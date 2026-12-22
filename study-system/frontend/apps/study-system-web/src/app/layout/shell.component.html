@@ -1,0 +1,46 @@
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="marca">
+      <div class="marca-icone">AD</div>
+      <div>
+        <strong>Alto Desempenho</strong>
+        <small>Concursos públicos</small>
+      </div>
+    </div>
+
+    @for (grupo of grupos; track grupo.rotulo) {
+      <nav class="nav-grupo" [attr.aria-label]="grupo.rotulo">
+        <span class="nav-rotulo">{{ grupo.rotulo }}</span>
+        @for (item of grupo.itens; track item.rota) {
+          <a
+            class="nav-item"
+            [routerLink]="item.rota"
+            routerLinkActive="ativo"
+            [routerLinkActiveOptions]="{ exact: false }"
+          >
+            <span class="nav-icone" aria-hidden="true">{{ item.icone }}</span>
+            {{ item.rotulo }}
+          </a>
+        }
+      </nav>
+    }
+  </aside>
+
+  <div class="conteudo">
+    <header class="topbar">
+      <span class="topbar-titulo">Sistema de estudos</span>
+      <div class="topbar-usuario">
+        <div class="avatar" aria-hidden="true">{{ iniciais() }}</div>
+        <div>
+          <strong>{{ usuario()?.nome ?? 'Usuário' }}</strong>
+          <div class="texto-suave">{{ usuario()?.email }}</div>
+        </div>
+        <button type="button" class="btn btn-secundario btn-pequeno" (click)="sair()">Sair</button>
+      </div>
+    </header>
+
+    <main class="pagina">
+      <router-outlet />
+    </main>
+  </div>
+</div>

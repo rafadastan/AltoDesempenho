@@ -1,0 +1,179 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Progresso de PDFs</h1>
+    <p>
+      Acompanhe quantos PDFs foram lidos por disciplina. Pendentes = total − lidos; progresso = lidos ÷ total. Os
+      indicadores consolidados comparam o total que falta com os pendentes reais.
+    </p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alerta alerta-erro mb-2" role="alert">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alerta alerta-sucesso mb-2">{{ sucesso() }}</div>
+}
+
+<div class="cartao mb-2">
+  <div class="cartao-titulo">
+    <h2>Novo controle</h2>
+  </div>
+  <form class="form-grade" (ngSubmit)="criar()">
+    <div class="campo campo-largo">
+      <label for="pdf-nome">Nome</label>
+      <input id="pdf-nome" name="nome" [(ngModel)]="novo.nome" placeholder="Ex.: PDFs PF 2027" />
+    </div>
+    <div class="linha">
+      <button type="submit" class="btn" [disabled]="salvando()">{{ salvando() ? 'Criando...' : 'Criar controle' }}</button>
+    </div>
+  </form>
+</div>
+
+@if (carregando()) {
+  <div class="vazio">Carregando...</div>
+} @else if (progressos().length === 0) {
+  <div class="vazio">Nenhum controle de PDFs cadastrado.</div>
+} @else {
+  <div class="cartao mb-2">
+    <div class="cartao-titulo">
+      <h2>Controles ({{ progressos().length }})</h2>
+    </div>
+    <div class="linha">
+      @for (p of progressos(); track p.id) {
+        <button
+          type="button"
+          class="btn btn-pequeno"
+          [class.btn-secundario]="selecionado()?.id !== p.id"
+          (click)="selecionadoId.set(p.id)"
+        >
+          {{ p.nome }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (selecionado(); as prog) {
+    <div class="grade grade-2 mb-2">
+      <div class="stat">
+        <div class="stat-rotulo">Indicador: total que faltam (legado)</div>
+        <div class="stat-valor">{{ prog.indicadorTotalQueFaltamLegado }}</div>
+        <div class="stat-detalhe">Soma de pendentes informados anteriormente</div>
+      </div>
+      <div class="stat">
+        <div class="stat-rotulo">Indicador: pendentes reais</div>
+        <div class="stat-valor">{{ prog.indicadorPendentesReais }}</div>
+        <div class="stat-detalhe">Calculado como total − lidos</div>
+      </div>
+    </div>
+
+    <div class="cartao mb-2">
+      <div class="cartao-titulo">
+        <h2>Adicionar disciplina</h2>
+      </div>
+      <form class="form-grade" (ngSubmit)="adicionarItem()">
+        <div class="campo">
+          <label for="pdf-ordem">Ordem</label>
+          <input id="pdf-ordem" name="ordem" type="number" min="1" [(ngModel)]="item.ordem" />
+        </div>
+        <div class="campo campo-largo">
+          <label for="pdf-disc">Disciplina</label>
+          <input id="pdf-disc" name="disciplinaTexto" [(ngModel)]="item.disciplinaTexto" placeholder="Ex.: Direito Administrativo" />
+        </div>
+        <div class="campo">
+          <label for="pdf-total">Total de PDFs</label>
+          <input id="pdf-total" name="totalPDFs" type="number" min="0" [(ngModel)]="item.totalPDFs" />
+        </div>
+        <div class="campo">
+          <label for="pdf-lidos">Lidos</label>
+          <input id="pdf-lidos" name="lidos" type="number" min="0" [(ngModel)]="item.lidos" />
+        </div>
+        <div class="campo">
+          <label for="pdf-data">Última leitura (opcional)</label>
+          <input id="pdf-data" name="ultimaLeitura" type="date" [(ngModel)]="item.ultimaLeitura" />
+        </div>
+        <div class="linha">
+          <button type="submit" class="btn btn-pequeno">Adicionar</button>
+        </div>
+      </form>
+    </div>
+
+    @if (editandoItem(); as item) {
+      <div class="cartao mb-2">
+        <div class="cartao-titulo">
+          <h2>Editar: {{ item.disciplinaTexto }}</h2>
+          <button type="button" class="btn btn-secundario btn-pequeno" (click)="editandoItem.set(null)">Fechar</button>
+        </div>
+        <form class="form-grade" (ngSubmit)="salvarEdicao()">
+          <div class="campo">
+            <label for="ed-pdf-total">Total de PDFs</label>
+            <input id="ed-pdf-total" name="totalPDFs" type="number" min="0" [(ngModel)]="edicao.totalPDFs" />
+          </div>
+          <div class="campo">
+            <label for="ed-pdf-lidos">Lidos</label>
+            <input id="ed-pdf-lidos" name="lidos" type="number" min="0" [(ngModel)]="edicao.lidos" />
+          </div>
+          <div class="campo">
+            <label for="ed-pdf-data">Última leitura</label>
+            <input id="ed-pdf-data" name="ultimaLeitura" type="date" [(ngModel)]="edicao.ultimaLeitura" />
+          </div>
+          <div class="linha">
+            <button type="submit" class="btn btn-pequeno">Salvar item</button>
+          </div>
+        </form>
+      </div>
+    }
+
+    <div class="cartao">
+      <div class="cartao-titulo">
+        <h2>Disciplinas ({{ prog.itens.length }})</h2>
+      </div>
+      @if (prog.itens.length === 0) {
+        <div class="vazio">Nenhuma disciplina cadastrada neste controle.</div>
+      } @else {
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ordem</th>
+                <th>Disciplina</th>
+                <th>Total</th>
+                <th>Lidos</th>
+                <th>Pendentes</th>
+                <th>Progresso</th>
+                <th>Última leitura</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of prog.itens; track i.id) {
+                <tr>
+                  <td class="mono">{{ i.ordem }}</td>
+                  <td><strong>{{ i.disciplinaTexto }}</strong></td>
+                  <td class="mono">{{ i.totalPDFs }}</td>
+                  <td class="mono">{{ i.lidos }}</td>
+                  <td class="mono">{{ i.pendentes }}</td>
+                  <td>
+                    <div class="linha">
+                      <div class="barra-progresso" aria-hidden="true">
+                        <span [style.width.%]="(i.progresso ?? 0) * 100"></span>
+                      </div>
+                      <span class="mono">{{ formatarPercentual(i.progresso) }}</span>
+                      @if (i.haDivergenciaPendentes) {
+                        <span class="badge badge-alerta" title="Pendentes informado difere do calculado">divergente</span>
+                      }
+                    </div>
+                  </td>
+                  <td>{{ formatarData(i.ultimaLeitura) }}</td>
+                  <td>
+                    <button type="button" class="btn btn-secundario btn-pequeno" (click)="abrirEdicao(i)">Editar</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+}

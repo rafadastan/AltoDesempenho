@@ -1,0 +1,114 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Materiais de estudo</h1>
+    <p>Bibliografia, PDFs, videoaulas e apostilas organizados por disciplina, com busca por título, autor ou editora.</p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alerta alerta-erro mb-2" role="alert">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alerta alerta-sucesso mb-2">{{ sucesso() }}</div>
+}
+
+<div class="cartao mb-2">
+  <div class="cartao-titulo">
+    <h2>{{ editandoId() ? 'Editar material' : 'Novo material' }}</h2>
+  </div>
+  <form class="form-grade" (ngSubmit)="salvar()">
+    <div class="campo campo-largo">
+      <label for="mat-titulo">Título</label>
+      <input id="mat-titulo" name="titulo" [(ngModel)]="form.titulo" placeholder="Ex.: Direito Constitucional Esquematizado" />
+    </div>
+    <div class="campo">
+      <label for="mat-tipo">Tipo</label>
+      <input id="mat-tipo" name="tipo" list="tipos-material" [(ngModel)]="form.tipo" />
+      <datalist id="tipos-material">
+        @for (t of tiposSugeridos; track t) {
+          <option [value]="t"></option>
+        }
+      </datalist>
+    </div>
+    <div class="campo">
+      <label for="mat-disc">Disciplina (texto)</label>
+      <input id="mat-disc" name="disciplinaTexto" [(ngModel)]="form.disciplinaTexto" placeholder="Ex.: Direito Constitucional" />
+    </div>
+    <div class="campo">
+      <label for="mat-autor">Autor / professor (opcional)</label>
+      <input id="mat-autor" name="autorProfessor" [(ngModel)]="form.autorProfessor" />
+    </div>
+    <div class="campo">
+      <label for="mat-editora">Editora (opcional)</label>
+      <input id="mat-editora" name="editora" [(ngModel)]="form.editora" />
+    </div>
+    <div class="campo">
+      <label for="mat-ano">Ano (opcional)</label>
+      <input id="mat-ano" name="ano" type="number" min="1900" max="2100" [(ngModel)]="form.ano" />
+    </div>
+    <div class="linha">
+      <button type="submit" class="btn" [disabled]="salvando()">
+        {{ salvando() ? 'Salvando...' : editandoId() ? 'Salvar alterações' : 'Cadastrar material' }}
+      </button>
+      @if (editandoId()) {
+        <button type="button" class="btn btn-secundario" (click)="cancelarEdicao()">Cancelar</button>
+      }
+    </div>
+  </form>
+</div>
+
+<div class="cartao">
+  <div class="cartao-titulo">
+    <h2>Materiais ({{ materiais().length }})</h2>
+    <div class="linha">
+      <input
+        name="busca"
+        aria-label="Buscar materiais"
+        [(ngModel)]="busca"
+        placeholder="Buscar por título, autor..."
+        (keydown.enter)="buscar()"
+      />
+      <button type="button" class="btn btn-secundario btn-pequeno" (click)="buscar()">Buscar</button>
+    </div>
+  </div>
+
+  @if (carregando()) {
+    <div class="vazio">Carregando...</div>
+  } @else if (materiais().length === 0) {
+    <div class="vazio">Nenhum material encontrado.</div>
+  } @else {
+    <div class="tabela-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Título</th>
+            <th>Tipo</th>
+            <th>Disciplina</th>
+            <th>Autor / professor</th>
+            <th>Editora</th>
+            <th>Ano</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of materiais(); track m.id) {
+            <tr>
+              <td><strong>{{ m.titulo }}</strong></td>
+              <td><span class="badge badge-primario">{{ m.tipo }}</span></td>
+              <td>{{ m.disciplinaTexto || '—' }}</td>
+              <td>{{ m.autorProfessor || '—' }}</td>
+              <td>{{ m.editora || '—' }}</td>
+              <td class="mono">{{ m.ano ?? '—' }}</td>
+              <td>
+                <div class="tabela-acoes">
+                  <button type="button" class="btn btn-secundario btn-pequeno" (click)="editar(m)">Editar</button>
+                  <button type="button" class="btn btn-perigo btn-pequeno" (click)="remover(m)">Remover</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

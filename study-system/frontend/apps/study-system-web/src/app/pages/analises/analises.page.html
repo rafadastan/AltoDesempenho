@@ -1,0 +1,110 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Análises de matéria</h1>
+    <p>Acompanhe temas de PDF por disciplina, período de estudo, última revisão, status e observações.</p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alerta alerta-erro mb-2" role="alert">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alerta alerta-sucesso mb-2">{{ sucesso() }}</div>
+}
+
+<div class="cartao mb-2">
+  <div class="cartao-titulo">
+    <h2>{{ editandoId() ? 'Editar análise' : 'Nova análise' }}</h2>
+  </div>
+  <form class="form-grade" (ngSubmit)="salvar()">
+    <div class="campo campo-largo">
+      <label for="an-tema">Tema do PDF</label>
+      <input id="an-tema" name="temaPDF" [(ngModel)]="form.temaPDF" placeholder="Ex.: Controle difuso de constitucionalidade" />
+    </div>
+    <div class="campo">
+      <label for="an-disc">Disciplina</label>
+      <input id="an-disc" name="disciplinaTexto" [(ngModel)]="form.disciplinaTexto" placeholder="Ex.: Direito Constitucional" />
+    </div>
+    <div class="campo">
+      <label for="an-inicio">Data de início (opcional)</label>
+      <input id="an-inicio" name="dataInicio" type="date" [(ngModel)]="form.dataInicio" />
+    </div>
+    <div class="campo">
+      <label for="an-fim">Data de término (opcional)</label>
+      <input id="an-fim" name="dataTermino" type="date" [(ngModel)]="form.dataTermino" />
+    </div>
+    <div class="campo">
+      <label for="an-status">Status (texto livre, até 60 caracteres)</label>
+      <input id="an-status" name="statusTexto" maxlength="60" [(ngModel)]="form.statusTexto" placeholder="Ex.: Em estudo" />
+    </div>
+    <div class="campo">
+      <label for="an-rev">Última revisão (opcional)</label>
+      <input id="an-rev" name="ultimaRevisao" type="date" [(ngModel)]="form.ultimaRevisao" />
+    </div>
+    <div class="campo campo-largo">
+      <label for="an-obs">Observações (opcional)</label>
+      <textarea id="an-obs" name="observacoes" rows="2" [(ngModel)]="form.observacoes"></textarea>
+    </div>
+    <div class="linha">
+      <button type="submit" class="btn" [disabled]="salvando()">
+        {{ salvando() ? 'Salvando...' : editandoId() ? 'Salvar alterações' : 'Registrar análise' }}
+      </button>
+      @if (editandoId()) {
+        <button type="button" class="btn btn-secundario" (click)="cancelarEdicao()">Cancelar</button>
+      }
+    </div>
+  </form>
+</div>
+
+<div class="cartao">
+  <div class="cartao-titulo">
+    <h2>Análises ({{ analises().length }})</h2>
+  </div>
+  @if (carregando()) {
+    <div class="vazio">Carregando...</div>
+  } @else if (analises().length === 0) {
+    <div class="vazio">Nenhuma análise registrada.</div>
+  } @else {
+    <div class="tabela-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tema do PDF</th>
+            <th>Disciplina</th>
+            <th>Início</th>
+            <th>Término</th>
+            <th>Status</th>
+            <th>Última revisão</th>
+            <th>Observações</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of analises(); track a.id) {
+            <tr>
+              <td><strong>{{ a.temaPDF }}</strong></td>
+              <td>{{ a.disciplinaTexto }}</td>
+              <td>{{ formatarData(a.dataInicio) }}</td>
+              <td>{{ formatarData(a.dataTermino) }}</td>
+              <td>
+                @if (a.statusTexto) {
+                  <span class="badge badge-primario">{{ a.statusTexto }}</span>
+                } @else {
+                  —
+                }
+              </td>
+              <td>{{ formatarData(a.ultimaRevisao) }}</td>
+              <td>{{ a.observacoes || '—' }}</td>
+              <td>
+                <div class="tabela-acoes">
+                  <button type="button" class="btn btn-secundario btn-pequeno" (click)="editar(a)">Editar</button>
+                  <button type="button" class="btn btn-perigo btn-pequeno" (click)="remover(a)">Remover</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

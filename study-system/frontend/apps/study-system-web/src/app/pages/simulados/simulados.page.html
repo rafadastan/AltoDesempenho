@@ -1,0 +1,188 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Simulados</h1>
+    <p>
+      Registre o desempenho por disciplina. Em branco = total − certas − erradas; rendimento = certas ÷ total; nível 3 a
+      partir de 80%, nível 1 abaixo de 50%.
+    </p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alerta alerta-erro mb-2" role="alert">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alerta alerta-sucesso mb-2">{{ sucesso() }}</div>
+}
+
+<div class="cartao mb-2">
+  <div class="cartao-titulo">
+    <h2>Novo simulado</h2>
+  </div>
+  <form class="form-grade" (ngSubmit)="criar()">
+    <div class="campo">
+      <label for="sim-titulo">Título</label>
+      <input id="sim-titulo" name="titulo" [(ngModel)]="novo.titulo" placeholder="Ex.: Simulado PF 2027 — 1º" />
+    </div>
+    <div class="campo">
+      <label for="sim-data">Data (opcional)</label>
+      <input id="sim-data" name="data" type="date" [(ngModel)]="novo.data" />
+    </div>
+    <div class="linha">
+      <button type="submit" class="btn" [disabled]="salvando()">{{ salvando() ? 'Criando...' : 'Criar simulado' }}</button>
+    </div>
+  </form>
+</div>
+
+@if (carregando()) {
+  <div class="vazio">Carregando simulados...</div>
+} @else if (simulados().length === 0) {
+  <div class="vazio">Nenhum simulado cadastrado.</div>
+} @else {
+  <div class="cartao mb-2">
+    <div class="cartao-titulo">
+      <h2>Simulados ({{ simulados().length }})</h2>
+    </div>
+    <div class="linha">
+      @for (s of simulados(); track s.id) {
+        <button
+          type="button"
+          class="btn btn-pequeno"
+          [class.btn-secundario]="selecionado()?.id !== s.id"
+          (click)="selecionadoId.set(s.id)"
+        >
+          {{ s.titulo }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (selecionado(); as sim) {
+    <div class="grade grade-4 mb-2">
+      <div class="stat">
+        <div class="stat-rotulo">Total de questões</div>
+        <div class="stat-valor">{{ sim.totalQuestoes }}</div>
+        <div class="stat-detalhe">{{ formatarData(sim.data) }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-rotulo">Certas / Erradas / Brancas</div>
+        <div class="stat-valor">{{ sim.totalCertas }} / {{ sim.totalErradas }} / {{ sim.totalEmBranco }}</div>
+        <div class="stat-detalhe">Em branco calculado por subtração</div>
+      </div>
+      <div class="stat">
+        <div class="stat-rotulo">Rendimento total</div>
+        <div class="stat-valor">{{ formatarPercentual(sim.rendimentoTotal) }}</div>
+        <div class="stat-detalhe">
+          @if (sim.nivelTotal) {
+            <span class="badge badge-primario">{{ textoNivel(sim.nivelTotal) }}</span>
+          } @else {
+            Sem nível
+          }
+        </div>
+      </div>
+      <div class="stat">
+        <div class="stat-rotulo">Ações</div>
+        <div class="stat-detalhe">
+          <button type="button" class="btn btn-perigo btn-pequeno mt-1" (click)="remover()">Excluir simulado</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cartao mb-2">
+      <div class="cartao-titulo">
+        <h2>Adicionar resultado por disciplina</h2>
+      </div>
+      <form class="form-grade" (ngSubmit)="adicionarResultado()">
+        <div class="campo">
+          <label for="res-ordem">Ordem</label>
+          <input id="res-ordem" name="ordem" type="number" min="1" [(ngModel)]="resultado.ordem" />
+        </div>
+        <div class="campo">
+          <label for="res-disc">Disciplina</label>
+          <input id="res-disc" name="disciplinaTexto" [(ngModel)]="resultado.disciplinaTexto" placeholder="Ex.: Língua Portuguesa" />
+        </div>
+        <div class="campo">
+          <label for="res-vinc">Vincular disciplina cadastrada (opcional)</label>
+          <select id="res-vinc" name="disciplinaId" [(ngModel)]="resultado.disciplinaId">
+            <option value="">Sem vínculo</option>
+            @for (d of disciplinas(); track d.id) {
+              <option [value]="d.id">{{ d.nome }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="res-total">Total de questões</label>
+          <input id="res-total" name="totalQuestoes" type="number" min="0" [(ngModel)]="resultado.totalQuestoes" />
+        </div>
+        <div class="campo">
+          <label for="res-certas">Certas</label>
+          <input id="res-certas" name="certas" type="number" min="0" [(ngModel)]="resultado.certas" />
+        </div>
+        <div class="campo">
+          <label for="res-erradas">Erradas</label>
+          <input id="res-erradas" name="erradas" type="number" min="0" [(ngModel)]="resultado.erradas" />
+        </div>
+        <label class="campo-check">
+          <input type="checkbox" name="excecao" [(ngModel)]="resultado.usarExcecaoLimite51" />
+          Usar exceção do limite de 51 questões
+        </label>
+        <div class="linha">
+          <button type="submit" class="btn btn-pequeno">Adicionar resultado</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="cartao">
+      <div class="cartao-titulo">
+        <h2>Resultados por disciplina</h2>
+      </div>
+      @if (sim.resultados.length === 0) {
+        <div class="vazio">Nenhum resultado lançado neste simulado.</div>
+      } @else {
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ordem</th>
+                <th>Disciplina</th>
+                <th>Total</th>
+                <th>Certas</th>
+                <th>Erradas</th>
+                <th>Em branco</th>
+                <th>Rendimento</th>
+                <th>Nível</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of sim.resultados; track r.id) {
+                <tr>
+                  <td class="mono">{{ r.ordem }}</td>
+                  <td><strong>{{ r.disciplinaTexto }}</strong></td>
+                  <td class="mono">{{ r.totalQuestoes }}</td>
+                  <td class="mono">{{ r.certas }}</td>
+                  <td class="mono">{{ r.erradas }}</td>
+                  <td class="mono">{{ r.emBranco }}</td>
+                  <td class="mono">{{ formatarPercentual(r.rendimento) }}</td>
+                  <td>
+                    @if (r.nivel) {
+                      <span
+                        class="badge"
+                        [class.badge-sucesso]="r.nivel === 'Nivel3'"
+                        [class.badge-alerta]="r.nivel === 'Nivel2'"
+                        [class.badge-erro]="r.nivel === 'Nivel1'"
+                      >
+                        {{ textoNivel(r.nivel) }}
+                      </span>
+                    } @else {
+                      —
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+}

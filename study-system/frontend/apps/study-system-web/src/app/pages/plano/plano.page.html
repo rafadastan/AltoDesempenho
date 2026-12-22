@@ -1,0 +1,270 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Plano de estudo semanal</h1>
+    <p>Defina meta semanal, metas diárias, grade de horários e blocos de foco. A publicação exige que a meta semanal seja igual à soma das metas diárias.</p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alerta alerta-erro mb-2" role="alert">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alerta alerta-sucesso mb-2">{{ sucesso() }}</div>
+}
+
+<div class="cartao mb-2">
+  <div class="cartao-titulo">
+    <h2>Novo plano</h2>
+  </div>
+  <form class="form-grade" (ngSubmit)="criarPlano()">
+    <div class="campo">
+      <label for="plano-nome">Nome do plano</label>
+      <input id="plano-nome" name="nome" [(ngModel)]="novoPlano.nome" placeholder="Ex.: Plano PF 2027" />
+    </div>
+    <div class="campo">
+      <label for="plano-meta">Meta semanal (ex.: 40h, 30h 30min, 90min)</label>
+      <input id="plano-meta" name="meta" [(ngModel)]="novoPlano.meta" placeholder="40h" />
+    </div>
+    <div class="linha">
+      <button type="submit" class="btn" [disabled]="salvando()">{{ salvando() ? 'Criando...' : 'Criar plano' }}</button>
+    </div>
+  </form>
+</div>
+
+@if (carregando()) {
+  <div class="vazio">Carregando planos...</div>
+} @else if (planos().length === 0) {
+  <div class="vazio">Nenhum plano cadastrado. Crie o primeiro acima.</div>
+} @else {
+  <div class="cartao mb-2">
+    <div class="cartao-titulo">
+      <h2>Planos ({{ planos().length }})</h2>
+    </div>
+    <div class="linha">
+      @for (p of planos(); track p.id) {
+        <button
+          type="button"
+          class="btn btn-pequeno"
+          [class.btn-secundario]="selecionado()?.id !== p.id"
+          (click)="selecionadoId.set(p.id)"
+        >
+          {{ p.nome }}
+          @if (p.ativo) {
+            <span class="badge badge-sucesso">ativo</span>
+          }
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (selecionado(); as plano) {
+    <div class="grade grade-3 mb-2">
+      <div class="stat">
+        <div class="stat-rotulo">Meta semanal</div>
+        <div class="stat-valor">{{ formatarSegundos(plano.metaSemanalSegundos) }}</div>
+        <div class="stat-detalhe">Soma das metas diárias: {{ formatarSegundos(plano.metasDiariasInformadas ?? 0) }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-rotulo">Carga da grade</div>
+        <div class="stat-valor">{{ formatarSegundos(plano.cargaGradeSegundos) }}</div>
+        <div class="stat-detalhe">
+          @if (plano.divergenciaMetaCarga) {
+            <span class="badge badge-alerta">Divergente da meta semanal</span>
+          } @else {
+            <span class="badge badge-sucesso">Alinhada à meta</span>
+          }
+        </div>
+      </div>
+      <div class="stat">
+        <div class="stat-rotulo">Situação</div>
+        <div class="stat-valor">{{ plano.ativo ? 'Ativo' : 'Rascunho' }}</div>
+        <div class="stat-detalhe">
+          <div class="linha mt-1">
+            <button type="button" class="btn btn-pequeno" (click)="publicar()">{{ plano.ativo ? 'Republicar' : 'Publicar e ativar' }}</button>
+            @if (plano.ativo) {
+              <button type="button" class="btn btn-secundario btn-pequeno" (click)="desativar()">Desativar</button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grade grade-2 mb-2">
+      <div class="cartao">
+        <div class="cartao-titulo">
+          <h2>Metas diárias</h2>
+        </div>
+        <form class="form-grade mb-2" (ngSubmit)="adicionarMetaDia()">
+          <div class="campo">
+            <label for="meta-dia">Dia</label>
+            <select id="meta-dia" name="diaSemana" [(ngModel)]="metaDia.diaSemana">
+              @for (d of dias; track d.valor) {
+                <option [ngValue]="d.valor">{{ d.nome }}</option>
+              }
+            </select>
+          </div>
+          <div class="campo">
+            <label for="meta-duracao">Meta (ex.: 3h)</label>
+            <input id="meta-duracao" name="duracao" [(ngModel)]="metaDia.duracao" />
+          </div>
+          <div class="linha">
+            <button type="submit" class="btn btn-pequeno">Adicionar</button>
+          </div>
+        </form>
+        @if (plano.metasDias.length === 0) {
+          <div class="vazio">Nenhuma meta diária definida.</div>
+        } @else {
+          <ul class="lista-limpa">
+            @for (m of plano.metasDias; track m.diaSemana) {
+              <li class="item-lista">
+                <strong>{{ nomeDia(m.diaSemana) }}</strong>
+                <span class="badge badge-primario">{{ formatarSegundos(m.metaSegundos) }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="cartao">
+        <div class="cartao-titulo">
+          <h2>Blocos de foco</h2>
+        </div>
+        <form class="form-grade mb-2" (ngSubmit)="adicionarBlocoFoco()">
+          <div class="campo">
+            <label for="foco-origem">Origem</label>
+            <select id="foco-origem" name="origem" [(ngModel)]="blocoFoco.origem">
+              @for (o of origensFoco; track o) {
+                <option [value]="o">{{ o }}</option>
+              }
+            </select>
+          </div>
+          <div class="campo">
+            <label for="foco-ordem">Ordem</label>
+            <input id="foco-ordem" name="ordem" type="number" min="1" [(ngModel)]="blocoFoco.ordem" />
+          </div>
+          <div class="campo campo-largo">
+            <label for="foco-disciplina">Disciplina</label>
+            <input id="foco-disciplina" name="disciplinaTexto" [(ngModel)]="blocoFoco.disciplinaTexto" placeholder="Ex.: Direito Constitucional" />
+          </div>
+          <div class="campo">
+            <label for="foco-carga">Carga (opcional)</label>
+            <input id="foco-carga" name="carga" [(ngModel)]="blocoFoco.carga" placeholder="Ex.: 20%" />
+          </div>
+          <div class="campo">
+            <label for="foco-qtd">Qtd. blocos</label>
+            <input id="foco-qtd" name="quantidadeBlocos" type="number" min="1" [(ngModel)]="blocoFoco.quantidadeBlocos" />
+          </div>
+          <div class="campo">
+            <label for="foco-dur">Duração (min)</label>
+            <input id="foco-dur" name="duracaoBlocoMinutos" type="number" min="1" [(ngModel)]="blocoFoco.duracaoBlocoMinutos" />
+          </div>
+          <div class="linha">
+            <button type="submit" class="btn btn-pequeno">Adicionar bloco de foco</button>
+          </div>
+        </form>
+        @if (plano.blocosFoco.length === 0) {
+          <div class="vazio">Nenhum bloco de foco definido.</div>
+        } @else {
+          <div class="tabela-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ordem</th>
+                  <th>Disciplina</th>
+                  <th>Origem</th>
+                  <th>Carga</th>
+                  <th>Blocos</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (b of plano.blocosFoco; track b.id) {
+                  <tr>
+                    <td class="mono">{{ b.ordem }}</td>
+                    <td>{{ b.disciplinaTexto }}</td>
+                    <td><span class="badge">{{ b.origem }}</span></td>
+                    <td>{{ b.carga || '—' }}</td>
+                    <td>{{ b.quantidadeBlocos ?? '—' }} × {{ b.duracaoBlocoMinutos ?? '—' }}min</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="cartao">
+      <div class="cartao-titulo">
+        <h2>Grade de horários</h2>
+      </div>
+      <form class="form-grade mb-2" (ngSubmit)="adicionarBlocoHorario()">
+        <div class="campo">
+          <label for="bloco-dia">Dia</label>
+          <select id="bloco-dia" name="diaSemana" [(ngModel)]="blocoHorario.diaSemana">
+            @for (d of dias; track d.valor) {
+              <option [ngValue]="d.valor">{{ d.nome }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="bloco-inicio">Início</label>
+          <input id="bloco-inicio" name="horaInicio" type="time" [(ngModel)]="blocoHorario.horaInicio" />
+        </div>
+        <div class="campo">
+          <label for="bloco-fim">Fim</label>
+          <input id="bloco-fim" name="horaFim" type="time" [(ngModel)]="blocoHorario.horaFim" />
+        </div>
+        <div class="campo">
+          <label for="bloco-tipo">Atividade</label>
+          <select id="bloco-tipo" name="tipoAtividade" [(ngModel)]="blocoHorario.tipoAtividade">
+            @for (t of tiposAtividade; track t) {
+              <option [value]="t">{{ t }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="bloco-desc">Descrição (opcional)</label>
+          <input id="bloco-desc" name="descricao" [(ngModel)]="blocoHorario.descricao" placeholder="Ex.: Teoria + exercícios" />
+        </div>
+        <div class="linha">
+          <button type="submit" class="btn btn-pequeno">Adicionar bloco</button>
+        </div>
+      </form>
+
+      @if (plano.blocosHorario.length === 0) {
+        <div class="vazio">Nenhum bloco de horário na grade.</div>
+      } @else {
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Dia</th>
+                <th>Início</th>
+                <th>Fim</th>
+                <th>Atividade</th>
+                <th>Descrição</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (b of plano.blocosHorario; track b.id) {
+                <tr>
+                  <td>{{ nomeDia(b.diaSemana) }}</td>
+                  <td class="mono">{{ formatarHora(b.horaInicio) }}</td>
+                  <td class="mono">{{ formatarHora(b.horaFim) }}</td>
+                  <td>
+                    <span class="badge" [class.badge-primario]="b.tipoAtividade === 'DISCIPLINA'">{{ b.tipoAtividade }}</span>
+                  </td>
+                  <td>{{ b.descricao || '—' }}</td>
+                  <td>
+                    <button type="button" class="btn btn-perigo btn-pequeno" (click)="removerBlocoHorario(b.id)">Remover</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+}

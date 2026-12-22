@@ -1,0 +1,100 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Disciplinas</h1>
+    <p>Catálogo de disciplinas do seu concurso, com sigla, ordem de estratégia e aliases de comparação.</p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alerta alerta-erro mb-2" role="alert">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alerta alerta-sucesso mb-2">{{ sucesso() }}</div>
+}
+
+<div class="cartao mb-2">
+  <div class="cartao-titulo">
+    <h2>{{ editandoId() ? 'Editar disciplina' : 'Nova disciplina' }}</h2>
+  </div>
+  <form class="form-grade" (ngSubmit)="salvar()">
+    <div class="campo campo-largo">
+      <label for="disc-nome">Nome</label>
+      <input id="disc-nome" name="nome" [(ngModel)]="form.nome" placeholder="Ex.: Língua Portuguesa" />
+    </div>
+    <div class="campo">
+      <label for="disc-sigla">Sigla (opcional)</label>
+      <input id="disc-sigla" name="sigla" maxlength="10" [(ngModel)]="form.sigla" placeholder="LP" />
+    </div>
+    <div class="campo">
+      <label for="disc-ordem">Ordem de estratégia (opcional)</label>
+      <input id="disc-ordem" name="ordem" type="number" min="1" [(ngModel)]="form.ordemEstrategia" />
+    </div>
+    <div class="linha">
+      <button type="submit" class="btn" [disabled]="salvando()">{{ salvando() ? 'Salvando...' : editandoId() ? 'Salvar alterações' : 'Adicionar disciplina' }}</button>
+      @if (editandoId()) {
+        <button type="button" class="btn btn-secundario" (click)="cancelarEdicao()">Cancelar</button>
+      }
+    </div>
+  </form>
+</div>
+
+<div class="cartao">
+  <div class="cartao-titulo">
+    <h2>Disciplinas ativas ({{ disciplinas().length }})</h2>
+  </div>
+  @if (carregando()) {
+    <div class="vazio">Carregando...</div>
+  } @else if (disciplinas().length === 0) {
+    <div class="vazio">Nenhuma disciplina cadastrada. Comece adicionando uma acima.</div>
+  } @else {
+    <div class="tabela-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ordem</th>
+            <th>Disciplina</th>
+            <th>Sigla</th>
+            <th>Aliases</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of disciplinas(); track d.id) {
+            <tr>
+              <td class="mono">{{ d.ordemEstrategia ?? '—' }}</td>
+              <td><strong>{{ d.nome }}</strong></td>
+              <td><span class="badge badge-primario">{{ d.sigla || '—' }}</span></td>
+              <td>
+                <div class="linha">
+                  @for (a of d.aliases; track a.id) {
+                    <span class="badge">{{ a.alias }}</span>
+                  }
+                  <button type="button" class="btn btn-fantasma btn-pequeno" (click)="abrirAlias(d.id)">
+                    {{ aliasDisciplinaId() === d.id ? 'Fechar' : '+ alias' }}
+                  </button>
+                </div>
+                @if (aliasDisciplinaId() === d.id) {
+                  <div class="linha mt-1">
+                    <input
+                      name="alias-{{ d.id }}"
+                      [(ngModel)]="aliasTexto"
+                      placeholder="Outro nome usado para a disciplina"
+                      (keydown.enter)="adicionarAlias(d)"
+                    />
+                    <button type="button" class="btn btn-pequeno" (click)="adicionarAlias(d)">Adicionar</button>
+                  </div>
+                }
+              </td>
+              <td>
+                <div class="tabela-acoes">
+                  <button type="button" class="btn btn-secundario btn-pequeno" (click)="editar(d)">Editar</button>
+                  <button type="button" class="btn btn-perigo btn-pequeno" (click)="desativar(d)">Desativar</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

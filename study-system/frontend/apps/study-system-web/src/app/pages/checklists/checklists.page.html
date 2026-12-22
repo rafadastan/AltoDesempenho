@@ -1,0 +1,142 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Checklists de revisão pós-simulado</h1>
+    <p>Listas de tópicos para revisar depois dos simulados, com status em texto livre (até 60 caracteres) e observações.</p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alerta alerta-erro mb-2" role="alert">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alerta alerta-sucesso mb-2">{{ sucesso() }}</div>
+}
+
+<div class="cartao mb-2">
+  <div class="cartao-titulo">
+    <h2>Novo checklist</h2>
+  </div>
+  <form class="form-grade" (ngSubmit)="criar()">
+    <div class="campo">
+      <label for="chk-nome">Nome</label>
+      <input id="chk-nome" name="nome" [(ngModel)]="novo.nome" placeholder="Ex.: Revisão Simulado 1" />
+    </div>
+    <div class="campo">
+      <label for="chk-obs">Observação (opcional)</label>
+      <input id="chk-obs" name="observacao" [(ngModel)]="novo.observacao" placeholder="Ex.: Foco em Direito Constitucional" />
+    </div>
+    <div class="linha">
+      <button type="submit" class="btn" [disabled]="salvando()">{{ salvando() ? 'Criando...' : 'Criar checklist' }}</button>
+    </div>
+  </form>
+</div>
+
+@if (carregando()) {
+  <div class="vazio">Carregando checklists...</div>
+} @else if (checklists().length === 0) {
+  <div class="vazio">Nenhum checklist cadastrado.</div>
+} @else {
+  <div class="cartao mb-2">
+    <div class="cartao-titulo">
+      <h2>Checklists ({{ checklists().length }})</h2>
+    </div>
+    <div class="linha">
+      @for (c of checklists(); track c.id) {
+        <button
+          type="button"
+          class="btn btn-pequeno"
+          [class.btn-secundario]="selecionado()?.id !== c.id"
+          (click)="selecionadoId.set(c.id)"
+        >
+          {{ c.nome }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (selecionado(); as chk) {
+    <div class="cartao mb-2">
+      <div class="cartao-titulo">
+        <div>
+          <h2>{{ chk.nome }}</h2>
+          @if (chk.observacao) {
+            <p class="texto-suave">{{ chk.observacao }}</p>
+          }
+        </div>
+        <button type="button" class="btn btn-perigo btn-pequeno" (click)="remover()">Excluir checklist</button>
+      </div>
+
+      <form class="form-grade" (ngSubmit)="adicionarItem()">
+        <div class="campo">
+          <label for="chk-ordem">Ordem</label>
+          <input id="chk-ordem" name="ordem" type="number" min="1" [(ngModel)]="item.ordem" />
+        </div>
+        <div class="campo">
+          <label for="chk-disc">Disciplina</label>
+          <input id="chk-disc" name="disciplinaTexto" [(ngModel)]="item.disciplinaTexto" placeholder="Ex.: Direito Penal" />
+        </div>
+        <div class="campo campo-largo">
+          <label for="chk-top">Tópico</label>
+          <input id="chk-top" name="topicoTexto" [(ngModel)]="item.topicoTexto" placeholder="Ex.: Crimes contra a pessoa" />
+        </div>
+        <div class="campo">
+          <label for="chk-status">Status (opcional)</label>
+          <input id="chk-status" name="statusTexto" maxlength="60" [(ngModel)]="item.statusTexto" placeholder="Ex.: Pendente" />
+        </div>
+        <div class="campo">
+          <label for="chk-obs-item">Observação (opcional)</label>
+          <input id="chk-obs-item" name="observacaoItem" [(ngModel)]="item.observacao" />
+        </div>
+        <div class="linha">
+          <button type="submit" class="btn btn-pequeno">Adicionar item</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="cartao">
+      <div class="cartao-titulo">
+        <h2>Itens do checklist ({{ chk.itens.length }})</h2>
+      </div>
+      @if (chk.itens.length === 0) {
+        <div class="vazio">Nenhum item adicionado.</div>
+      } @else {
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ordem</th>
+                <th>Disciplina</th>
+                <th>Tópico</th>
+                <th>Observação</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of chk.itens; track i.id) {
+                <tr>
+                  <td class="mono">{{ i.ordem }}</td>
+                  <td>{{ i.disciplinaTexto }}</td>
+                  <td><strong>{{ i.topicoTexto }}</strong></td>
+                  <td>{{ i.observacao || '—' }}</td>
+                  <td>
+                    <input
+                      [name]="'status-' + i.id"
+                      maxlength="60"
+                      [ngModel]="statusDoItem(i.id)"
+                      (ngModelChange)="definirStatus(i.id, $event)"
+                      placeholder="Texto livre"
+                    />
+                  </td>
+                  <td>
+                    <button type="button" class="btn btn-pequeno" (click)="atualizarStatus(chk, i.id)">Salvar status</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+}

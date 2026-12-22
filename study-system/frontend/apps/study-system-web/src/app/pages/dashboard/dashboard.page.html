@@ -1,0 +1,125 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Visão consolidada do seu estudo: planejamento, horas, simulados, materiais e revisões.</p>
+  </div>
+  <button type="button" class="btn btn-secundario" (click)="carregar()" [disabled]="carregando()">Atualizar</button>
+</div>
+
+@if (erro()) {
+  <div class="alerta alerta-erro mb-2">{{ erro() }}</div>
+}
+
+@if (carregando()) {
+  <div class="vazio">Carregando indicadores...</div>
+} @else {
+  <div class="grade grade-4 mb-2">
+    <div class="stat">
+      <div class="stat-rotulo">Disciplinas ativas</div>
+      <div class="stat-valor">{{ disciplinas().length }}</div>
+      <div class="stat-detalhe">Catálogo do usuário</div>
+    </div>
+    <div class="stat">
+      <div class="stat-rotulo">Horas na semana</div>
+      <div class="stat-valor">{{ formatarSegundos(registroHorasRecente()?.horasCumpridasSegundos) }}</div>
+      <div class="stat-detalhe">
+        @if (registroHorasRecente(); as r) {
+          Meta: {{ formatarSegundos(r.metaSemanalSnapshotSegundos) }} • {{ formatarPercentual(r.percentualCumprimento) }}
+          @if (r.alertaMeta) {
+            <span class="badge badge-alerta">abaixo de 90%</span>
+          }
+        } @else {
+          Nenhum registro semanal
+        }
+      </div>
+    </div>
+    <div class="stat">
+      <div class="stat-rotulo">Simulados</div>
+      <div class="stat-valor">{{ simulados().length }}</div>
+      <div class="stat-detalhe">
+        @if (rendimentoMedioSimulados() !== null) {
+          Rendimento médio: {{ formatarPercentual(rendimentoMedioSimulados()) }}
+        } @else {
+          Nenhum simulado registrado
+        }
+      </div>
+    </div>
+    <div class="stat">
+      <div class="stat-rotulo">PDFs pendentes (real)</div>
+      <div class="stat-valor">{{ formatarPercentual(pendentesPdf()) }}</div>
+      <div class="stat-detalhe">Média ponderada dos progressos</div>
+    </div>
+  </div>
+
+  <div class="grade grade-2 mb-2">
+    <div class="stat">
+      <div class="stat-rotulo">Tópicos em alerta</div>
+      <div class="stat-valor">{{ topicosEmAlerta() }}</div>
+      <div class="stat-detalhe">Rendimento abaixo de 50% em {{ desempenhos().length }} tópicos acompanhados</div>
+    </div>
+    <div class="stat">
+      <div class="stat-rotulo">Aulas concluídas</div>
+      <div class="stat-valor">{{ aulasConcluidas() }} / {{ aulas().length }}</div>
+      <div class="stat-detalhe">Videoaula maior ou igual à carga total da aula</div>
+    </div>
+  </div>
+
+  <div class="grade grade-2">
+    <div class="cartao">
+      <div class="cartao-titulo">
+        <h2>Plano de estudo ativo</h2>
+        <a routerLink="/plano-estudo" class="btn btn-fantasma btn-pequeno">Gerenciar</a>
+      </div>
+      @if (planoAtivo(); as p) {
+        <h3>{{ p.nome }}</h3>
+        <p class="texto-suave">
+          Meta semanal: {{ formatarSegundos(p.metaSemanalSegundos) }} • Carga da grade: {{ formatarSegundos(p.cargaGradeSegundos) }}
+        </p>
+        <div class="linha">
+          <span class="badge badge-sucesso">Ativo</span>
+          @if (p.divergenciaMetaCarga) {
+            <span class="badge badge-alerta">Meta divergente da grade</span>
+          }
+          <span class="badge badge-primario">{{ p.metasDias.length }} metas diárias</span>
+          <span class="badge">{{ p.blocosHorario.length }} blocos de horário</span>
+          <span class="badge">{{ p.blocosFoco.length }} blocos de foco</span>
+        </div>
+      } @else {
+        <div class="vazio">Nenhum plano ativo. Crie e publique um plano semanal.</div>
+      }
+    </div>
+
+    <div class="cartao">
+      <div class="cartao-titulo">
+        <h2>Estratégia de questões ativa</h2>
+        <a routerLink="/estrategias" class="btn btn-fantasma btn-pequeno">Gerenciar</a>
+      </div>
+      @if (estrategiaAtiva(); as e) {
+        <h3>{{ e.nome }} <span class="badge badge-primario">{{ e.versao }}</span></h3>
+        <p class="texto-suave">Total de questões: {{ e.totalQuestoes }} • {{ e.grupos.length }} grupos • {{ e.itens.length }} itens</p>
+        <div class="linha">
+          <span class="badge badge-sucesso">Ativa</span>
+          @if (e.grupos.length > 0) {
+            <span class="badge">{{ e.grupos[0].nome }}: {{ e.grupos[0].totalQuestoes }} questões</span>
+          }
+        </div>
+      } @else {
+        <div class="vazio">Nenhuma estratégia ativa. Monte sua distribuição de questões.</div>
+      }
+    </div>
+  </div>
+
+  <div class="cartao mt-2">
+    <div class="cartao-titulo">
+      <h2>Atalhos</h2>
+    </div>
+    <div class="linha">
+      <a class="btn btn-secundario btn-pequeno" routerLink="/simulados">Registrar simulado</a>
+      <a class="btn btn-secundario btn-pequeno" routerLink="/registros-aula">Registrar aula</a>
+      <a class="btn btn-secundario btn-pequeno" routerLink="/controle-horas">Lançar horas</a>
+      <a class="btn btn-secundario btn-pequeno" routerLink="/desempenho">Atualizar desempenho</a>
+      <a class="btn btn-secundario btn-pequeno" routerLink="/progresso-pdfs">Atualizar PDFs</a>
+      <a class="btn btn-secundario btn-pequeno" routerLink="/materiais">Materiais</a>
+    </div>
+  </div>
+}

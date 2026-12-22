@@ -1,0 +1,107 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Tópicos programáticos</h1>
+    <p>Organize os tópicos de cada disciplina para acompanhar desempenho, revisões e o Raio X.</p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alerta alerta-erro mb-2" role="alert">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alerta alerta-sucesso mb-2">{{ sucesso() }}</div>
+}
+
+<div class="cartao mb-2">
+  <div class="cartao-titulo">
+    <h2>Novo tópico</h2>
+  </div>
+  @if (disciplinas().length === 0) {
+    <div class="vazio">Cadastre uma disciplina antes de criar tópicos.</div>
+  } @else {
+    <form class="form-grade" (ngSubmit)="criar()">
+      <div class="campo">
+        <label for="top-disciplina">Disciplina</label>
+        <select id="top-disciplina" name="disciplinaId" [(ngModel)]="form.disciplinaId">
+          @for (d of disciplinas(); track d.id) {
+            <option [value]="d.id">{{ d.nome }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="top-nome">Nome do tópico</label>
+        <input id="top-nome" name="nome" [(ngModel)]="form.nome" placeholder="Ex.: Interpretação de texto" />
+      </div>
+      <div class="campo">
+        <label for="top-ordem">Ordem</label>
+        <input id="top-ordem" name="ordem" type="number" min="1" [(ngModel)]="form.ordem" />
+      </div>
+      <div class="linha">
+        <button type="submit" class="btn" [disabled]="salvando()">{{ salvando() ? 'Salvando...' : 'Adicionar tópico' }}</button>
+      </div>
+    </form>
+  }
+</div>
+
+<div class="cartao">
+  <div class="cartao-titulo">
+    <h2>Tópicos ({{ topicos().length }})</h2>
+    <div class="linha">
+      <select
+        aria-label="Filtrar por disciplina"
+        [ngModel]="filtroDisciplinaId()"
+        (ngModelChange)="filtroDisciplinaId.set($event); carregar()"
+        name="filtroDisciplina"
+      >
+        <option value="">Todas as disciplinas</option>
+        @for (d of disciplinas(); track d.id) {
+          <option [value]="d.id">{{ d.nome }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (carregando()) {
+    <div class="vazio">Carregando...</div>
+  } @else if (topicos().length === 0) {
+    <div class="vazio">Nenhum tópico encontrado.</div>
+  } @else {
+    <div class="tabela-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Ordem</th>
+            <th>Disciplina</th>
+            <th>Tópico</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of topicos(); track t.id) {
+            <tr>
+              <td class="mono">{{ t.ordem }}</td>
+              <td>{{ nomeDisciplina(t.disciplinaId) }}</td>
+              <td>
+                @if (renomeandoId() === t.id) {
+                  <div class="linha">
+                    <input name="renomear-{{ t.id }}" [(ngModel)]="novoNome" (keydown.enter)="salvarRenomear(t)" />
+                    <button type="button" class="btn btn-pequeno" (click)="salvarRenomear(t)">Salvar</button>
+                    <button type="button" class="btn btn-secundario btn-pequeno" (click)="renomeandoId.set(null)">Cancelar</button>
+                  </div>
+                } @else {
+                  <strong>{{ t.nome }}</strong>
+                }
+              </td>
+              <td>
+                <div class="tabela-acoes">
+                  <button type="button" class="btn btn-secundario btn-pequeno" (click)="iniciarRenomear(t)">Renomear</button>
+                  <button type="button" class="btn btn-perigo btn-pequeno" (click)="desativar(t)">Desativar</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

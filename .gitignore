@@ -1,0 +1,96 @@
+# ===== .NET / Visual Studio =====
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+.idea/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+*.nupkg
+*.snupkg
+packages/
+project.lock.json
+
+# ===== Node / Angular =====
+node_modules/
+dist/
+.angular/
+coverage/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.eslintcache
+
+# ===== Bancos e artefatos locais =====
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+logs/
+*.log
+
+# ===== Segredos e dados sensíveis =====
+# Arquivos de ambiente
+.env
+.env.*
+!.env.example
+*.local.json
+appsettings.Local.json
+appsettings.*.local.json
+appsettings.*.secret.json
+*.private.json
+
+# Segredos / User Secrets
+secrets.json
+secrets/
+*.secret
+*.secrets
+
+# Certificados, chaves e credenciais
+*.pfx
+*.p12
+*.pem
+*.key
+*.crt
+*.cer
+*.der
+*.jks
+*.keystore
+*.truststore
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+.ssh/
+.pgpass
+pgpass.conf
+.netrc
+.npmrc
+.pypirc
+.htpasswd
+credentials.json
+*credentials*.json
+service-account*.json
+google-services.json
+GoogleService-Info.plist
+*.kdbx
+*.kdbx-wal
+*.ovpn
+
+# ===== Sistema / editor =====
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~

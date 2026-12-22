@@ -1,0 +1,221 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Estratégia de questões</h1>
+    <p>Distribua quantidades de questões por disciplina, dificuldade e grupos, com versões e ativação de uma estratégia vigente.</p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alerta alerta-erro mb-2" role="alert">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alerta alerta-sucesso mb-2">{{ sucesso() }}</div>
+}
+
+<div class="cartao mb-2">
+  <div class="cartao-titulo">
+    <h2>Nova estratégia</h2>
+  </div>
+  <form class="form-grade" (ngSubmit)="criar()">
+    <div class="campo">
+      <label for="est-nome">Nome</label>
+      <input id="est-nome" name="nome" [(ngModel)]="nova.nome" placeholder="Ex.: Estratégia PF 2027" />
+    </div>
+    <div class="campo">
+      <label for="est-versao">Versão</label>
+      <input id="est-versao" name="versao" [(ngModel)]="nova.versao" placeholder="v1" />
+    </div>
+    <div class="linha">
+      <button type="submit" class="btn" [disabled]="salvando()">{{ salvando() ? 'Criando...' : 'Criar estratégia' }}</button>
+    </div>
+  </form>
+</div>
+
+@if (carregando()) {
+  <div class="vazio">Carregando estratégias...</div>
+} @else if (estrategias().length === 0) {
+  <div class="vazio">Nenhuma estratégia cadastrada.</div>
+} @else {
+  <div class="cartao mb-2">
+    <div class="cartao-titulo">
+      <h2>Estratégias ({{ estrategias().length }})</h2>
+    </div>
+    <div class="linha">
+      @for (e of estrategias(); track e.id) {
+        <button
+          type="button"
+          class="btn btn-pequeno"
+          [class.btn-secundario]="selecionada()?.id !== e.id"
+          (click)="selecionadaId.set(e.id)"
+        >
+          {{ e.nome }} ({{ e.versao }})
+          @if (e.ativa) {
+            <span class="badge badge-sucesso">ativa</span>
+          }
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (selecionada(); as est) {
+    <div class="grade grade-3 mb-2">
+      <div class="stat">
+        <div class="stat-rotulo">Total de questões</div>
+        <div class="stat-valor">{{ est.totalQuestoes }}</div>
+        <div class="stat-detalhe">{{ est.itens.length }} itens distribuídos</div>
+      </div>
+      <div class="stat">
+        <div class="stat-rotulo">Grupos</div>
+        <div class="stat-valor">{{ est.grupos.length }}</div>
+        <div class="stat-detalhe">{{ est.versao }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-rotulo">Situação</div>
+        <div class="stat-valor">{{ est.ativa ? 'Ativa' : 'Inativa' }}</div>
+        <div class="stat-detalhe">
+          <div class="linha mt-1">
+            @if (!est.ativa) {
+              <button type="button" class="btn btn-pequeno" (click)="ativar()">Ativar</button>
+              <button type="button" class="btn btn-perigo btn-pequeno" (click)="remover()">Excluir</button>
+            } @else {
+              <span class="badge badge-sucesso">Vigente</span>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grade grade-2 mb-2">
+      <div class="cartao">
+        <div class="cartao-titulo">
+          <h2>Grupos</h2>
+        </div>
+        <form class="form-grade mb-2" (ngSubmit)="adicionarGrupo()">
+          <div class="campo">
+            <label for="grupo-num">Número</label>
+            <input id="grupo-num" name="numero" type="number" min="1" [(ngModel)]="grupo.numero" />
+          </div>
+          <div class="campo">
+            <label for="grupo-nome">Nome</label>
+            <input id="grupo-nome" name="nome" [(ngModel)]="grupo.nome" placeholder="Ex.: Base comum" />
+          </div>
+          <div class="campo">
+            <label for="grupo-total">Total de questões</label>
+            <input id="grupo-total" name="total" type="number" min="0" [(ngModel)]="grupo.totalQuestoes" />
+          </div>
+          <div class="linha">
+            <button type="submit" class="btn btn-pequeno">Adicionar grupo</button>
+          </div>
+        </form>
+        @if (est.grupos.length === 0) {
+          <div class="vazio">Nenhum grupo cadastrado.</div>
+        } @else {
+          <ul class="lista-limpa">
+            @for (g of est.grupos; track g.id) {
+              <li class="item-lista">
+                <span><strong>{{ g.numero }}. {{ g.nome }}</strong></span>
+                <span class="badge badge-primario">{{ g.totalQuestoes }} questões</span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="cartao">
+        <div class="cartao-titulo">
+          <h2>Novo item</h2>
+        </div>
+        <form class="form-grade" (ngSubmit)="adicionarItem()">
+          <div class="campo campo-largo">
+            <label for="item-disc">Disciplina</label>
+            <input id="item-disc" name="disciplinaTexto" [(ngModel)]="item.disciplinaTexto" placeholder="Ex.: Raciocínio Lógico" />
+          </div>
+          <div class="campo">
+            <label for="item-ordem">Ordem global</label>
+            <input id="item-ordem" name="ordemGlobal" type="number" min="1" [(ngModel)]="item.ordemGlobal" />
+          </div>
+          <div class="campo">
+            <label for="item-qtd">Questões</label>
+            <input id="item-qtd" name="quantidade" type="number" min="1" [(ngModel)]="item.quantidadeQuestoes" />
+          </div>
+          <div class="campo">
+            <label for="item-grupo">Grupo (opcional)</label>
+            <select id="item-grupo" name="grupoId" [(ngModel)]="item.grupoId">
+              <option value="">Sem grupo</option>
+              @for (g of est.grupos; track g.id) {
+                <option [value]="g.id">{{ g.nome }}</option>
+              }
+            </select>
+          </div>
+          <div class="campo">
+            <label for="item-dif">Dificuldade (opcional)</label>
+            <select id="item-dif" name="dificuldade" [(ngModel)]="item.dificuldade">
+              @for (d of dificuldades; track d) {
+                <option [value]="d">{{ d || 'Qualquer' }}</option>
+              }
+            </select>
+          </div>
+          <label class="campo-check">
+            <input type="checkbox" name="noCiclo" [(ngModel)]="item.noCiclo" />
+            Entra no ciclo
+          </label>
+          <div class="campo">
+            <label for="item-ciclo">Ordem no ciclo</label>
+            <input id="item-ciclo" name="ordemCiclo" type="number" min="1" [(ngModel)]="item.ordemCiclo" />
+          </div>
+          <div class="linha">
+            <button type="submit" class="btn btn-pequeno">Adicionar item</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="cartao">
+      <div class="cartao-titulo">
+        <h2>Itens da estratégia ({{ est.itens.length }})</h2>
+      </div>
+      @if (est.itens.length === 0) {
+        <div class="vazio">Nenhum item adicionado.</div>
+      } @else {
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ordem</th>
+                <th>Disciplina</th>
+                <th>Questões</th>
+                <th>Grupo</th>
+                <th>Dificuldade</th>
+                <th>Ciclo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of est.itens; track i.id) {
+                <tr>
+                  <td class="mono">{{ i.ordemGlobal }}</td>
+                  <td><strong>{{ i.disciplinaTexto }}</strong></td>
+                  <td class="mono">{{ i.quantidadeQuestoes }}</td>
+                  <td>{{ nomeGrupo(i.grupoId) }}</td>
+                  <td>
+                    @if (i.dificuldade) {
+                      <span class="badge badge-primario">{{ i.dificuldade }}</span>
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>
+                    @if (i.noCiclo) {
+                      <span class="badge badge-sucesso">Sim ({{ i.ordemCiclo ?? '—' }})</span>
+                    } @else {
+                      <span class="badge">Não</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+}

@@ -1,0 +1,97 @@
+<div class="auth-pagina">
+  <section class="auth-lateral">
+    <div class="marca-icone">AD</div>
+    <h1>Seu estudo para concursos, com método e clareza.</h1>
+    <p>
+      Organize disciplinas, plano semanal, questões, simulados, revisões e materiais em um só lugar — e acompanhe
+      seu desempenho com dados confiáveis.
+    </p>
+    <ul>
+      <li><span>✓</span> Plano de estudo semanal com metas e blocos de foco</li>
+      <li><span>✓</span> Simulados com níveis de desempenho por disciplina</li>
+      <li><span>✓</span> Controle de horas, registros de aula e revisões espaçadas</li>
+      <li><span>✓</span> Progresso de PDFs, materiais e análises de matéria</li>
+    </ul>
+  </section>
+
+  <section class="auth-conteudo">
+    <div class="auth-cartao">
+      <h2>{{ aba() === 'login' ? 'Entrar' : aba() === 'cadastro' ? 'Criar conta' : 'Confirmar e-mail' }}</h2>
+
+      <div class="abas" role="tablist" aria-label="Acesso">
+        <button type="button" class="aba" [class.ativa]="aba() === 'login'" (click)="trocarAba('login')">Entrar</button>
+        <button type="button" class="aba" [class.ativa]="aba() === 'cadastro'" (click)="trocarAba('cadastro')">Criar conta</button>
+        <button type="button" class="aba" [class.ativa]="aba() === 'confirmar'" (click)="trocarAba('confirmar')">Confirmar</button>
+      </div>
+
+      @if (erro()) {
+        <div class="alerta alerta-erro mb-2" role="alert">{{ erro() }}</div>
+      }
+      @if (mensagem()) {
+        <div class="alerta alerta-info mb-2">{{ mensagem() }}</div>
+      }
+
+      @if (aba() === 'login') {
+        <form class="pilha" (ngSubmit)="entrar()">
+          <div class="campo">
+            <label for="login-usuario">E-mail ou userName</label>
+            <input id="login-usuario" name="emailOuUserName" [(ngModel)]="login.emailOuUserName" autocomplete="username" placeholder="voce@exemplo.com" />
+          </div>
+          <div class="campo">
+            <label for="login-senha">Senha</label>
+            <input id="login-senha" name="senha" type="password" [(ngModel)]="login.senha" autocomplete="current-password" placeholder="Sua senha" />
+          </div>
+          <button type="submit" class="btn btn-bloco" [disabled]="carregando()">
+            {{ carregando() ? 'Entrando...' : 'Entrar' }}
+          </button>
+        </form>
+      }
+
+      @if (aba() === 'cadastro') {
+        <form class="pilha" (ngSubmit)="cadastrar()">
+          <div class="campo">
+            <label for="cad-nome">Nome completo</label>
+            <input id="cad-nome" name="nome" [(ngModel)]="cadastro.nome" autocomplete="name" placeholder="Seu nome" />
+          </div>
+          <div class="campo">
+            <label for="cad-username">Nome de usuário</label>
+            <input id="cad-username" name="userName" [(ngModel)]="cadastro.userName" autocomplete="username" placeholder="3 a 60 caracteres: letras, números, . _ -" />
+          </div>
+          <div class="campo">
+            <label for="cad-email">E-mail</label>
+            <input id="cad-email" name="email" type="email" [(ngModel)]="cadastro.email" autocomplete="email" placeholder="voce@exemplo.com" />
+          </div>
+          <div class="campo">
+            <label for="cad-senha">Senha</label>
+            <input id="cad-senha" name="senha" type="password" [(ngModel)]="cadastro.senha" autocomplete="new-password" placeholder="Mínimo de 8 caracteres" />
+          </div>
+          <label class="campo-check">
+            <input type="checkbox" name="aceiteLgpd" [(ngModel)]="cadastro.aceiteLgpd" />
+            Concordo com o tratamento dos meus dados conforme a LGPD.
+          </label>
+          <button type="submit" class="btn btn-bloco" [disabled]="carregando()">
+            {{ carregando() ? 'Criando conta...' : 'Criar conta' }}
+          </button>
+        </form>
+      }
+
+      @if (aba() === 'confirmar') {
+        <form class="pilha" (ngSubmit)="confirmar()">
+          <div class="campo">
+            <label for="conf-email">E-mail</label>
+            <input id="conf-email" name="email" type="email" [(ngModel)]="confirmacao.email" autocomplete="email" />
+          </div>
+          <div class="campo">
+            <label for="conf-codigo">Código de verificação (6 dígitos)</label>
+            <input id="conf-codigo" name="codigo" inputmode="numeric" maxlength="6" [(ngModel)]="confirmacao.codigo" placeholder="000000" />
+          </div>
+          <button type="submit" class="btn btn-bloco" [disabled]="carregando()">
+            {{ carregando() ? 'Confirmando...' : 'Confirmar e entrar' }}
+          </button>
+        </form>
+      }
+
+      <p class="rodape-auth">Alto Desempenho Concursos • PWA instalável, com dados sincronizados quando há conexão.</p>
+    </div>
+  </section>
+</div>

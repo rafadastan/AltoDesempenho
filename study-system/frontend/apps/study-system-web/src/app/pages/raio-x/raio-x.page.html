@@ -1,0 +1,164 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Raio X dos tópicos</h1>
+    <p>Snapshots estáticos da distribuição de questões por tópico, com quantidade e percentual de incidência por disciplina.</p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alerta alerta-erro mb-2" role="alert">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alerta alerta-sucesso mb-2">{{ sucesso() }}</div>
+}
+
+<div class="cartao mb-2">
+  <div class="cartao-titulo">
+    <h2>Novo snapshot</h2>
+  </div>
+  <form class="form-grade" (ngSubmit)="criar()">
+    <div class="campo campo-largo">
+      <label for="rx-nome">Nome</label>
+      <input id="rx-nome" name="nome" [(ngModel)]="novo.nome" placeholder="Ex.: Raio X PF 2027" />
+    </div>
+    <div class="campo campo-largo">
+      <label for="rx-desc">Descrição (opcional)</label>
+      <input id="rx-desc" name="descricao" [(ngModel)]="novo.descricao" placeholder="Ex.: Distribuição por incidência" />
+    </div>
+    <div class="campo">
+      <label for="rx-origem">Origem (opcional)</label>
+      <input id="rx-origem" name="origem" [(ngModel)]="novo.origem" placeholder="Ex.: Análise própria" />
+    </div>
+    <div class="campo">
+      <label for="rx-data">Data de referência (opcional)</label>
+      <input id="rx-data" name="dataReferencia" type="date" [(ngModel)]="novo.dataReferencia" />
+    </div>
+    <div class="linha">
+      <button type="submit" class="btn" [disabled]="salvando()">{{ salvando() ? 'Criando...' : 'Criar snapshot' }}</button>
+    </div>
+  </form>
+</div>
+
+@if (carregando()) {
+  <div class="vazio">Carregando snapshots...</div>
+} @else if (snapshots().length === 0) {
+  <div class="vazio">Nenhum snapshot cadastrado.</div>
+} @else {
+  <div class="cartao mb-2">
+    <div class="cartao-titulo">
+      <h2>Snapshots ({{ snapshots().length }})</h2>
+    </div>
+    <div class="linha">
+      @for (s of snapshots(); track s.id) {
+        <button
+          type="button"
+          class="btn btn-pequeno"
+          [class.btn-secundario]="selecionado()?.id !== s.id"
+          (click)="selecionadoId.set(s.id)"
+        >
+          {{ s.nome }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (selecionado(); as snap) {
+    <div class="grade grade-3 mb-2">
+      <div class="stat">
+        <div class="stat-rotulo">Itens</div>
+        <div class="stat-valor">{{ snap.itens.length }}</div>
+        <div class="stat-detalhe">Tópicos no snapshot</div>
+      </div>
+      <div class="stat">
+        <div class="stat-rotulo">Data de referência</div>
+        <div class="stat-valor">{{ formatarData(snap.dataReferencia) }}</div>
+        <div class="stat-detalhe">{{ snap.origem || 'Sem origem informada' }}</div>
+      </div>
+      <div class="stat">
+        <div class="stat-rotulo">Ações</div>
+        <div class="stat-detalhe">
+          <button type="button" class="btn btn-pequeno mt-1" (click)="recalcular()">Recalcular percentuais</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cartao mb-2">
+      <div class="cartao-titulo">
+        <h2>Adicionar item ao snapshot</h2>
+      </div>
+      <form class="form-grade" (ngSubmit)="adicionarItem()">
+        <div class="campo">
+          <label for="rx-item-disc">Disciplina</label>
+          <input id="rx-item-disc" name="disciplinaTexto" [(ngModel)]="item.disciplinaTexto" placeholder="Ex.: Direito Constitucional" />
+        </div>
+        <div class="campo">
+          <label for="rx-item-ordem">Ordem</label>
+          <input id="rx-item-ordem" name="ordem" type="number" min="1" [(ngModel)]="item.ordem" />
+        </div>
+        <div class="campo campo-largo">
+          <label for="rx-item-topico">Tópico</label>
+          <input id="rx-item-topico" name="topicoTexto" [(ngModel)]="item.topicoTexto" placeholder="Ex.: Controle de constitucionalidade" />
+        </div>
+        <div class="campo">
+          <label for="rx-item-qtd">Quantidade de questões (opcional)</label>
+          <input id="rx-item-qtd" name="quantidade" type="number" min="0" [(ngModel)]="item.quantidade" />
+        </div>
+        <div class="campo">
+          <label for="rx-item-rev">Revisão (texto, opcional)</label>
+          <input id="rx-item-rev" name="revisaoTexto" [(ngModel)]="item.revisaoTexto" placeholder="Ex.: R1" />
+        </div>
+        <div class="campo">
+          <label for="rx-item-data">Data de revisão (opcional)</label>
+          <input id="rx-item-data" name="revisaoData" type="date" [(ngModel)]="item.revisaoData" />
+        </div>
+        <div class="linha">
+          <button type="submit" class="btn btn-pequeno">Adicionar item</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="cartao">
+      <div class="cartao-titulo">
+        <h2>Itens do snapshot</h2>
+      </div>
+      @if (snap.itens.length === 0) {
+        <div class="vazio">Nenhum item neste snapshot.</div>
+      } @else {
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ordem</th>
+                <th>Disciplina</th>
+                <th>Tópico</th>
+                <th>Quantidade</th>
+                <th>Percentual</th>
+                <th>Acumulado</th>
+                <th>Revisão</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (i of snap.itens; track i.id) {
+                <tr>
+                  <td class="mono">{{ i.ordem }}</td>
+                  <td>{{ i.disciplinaTexto }}</td>
+                  <td>{{ i.topicoTexto }}</td>
+                  <td class="mono">{{ i.quantidade ?? '—' }}</td>
+                  <td class="mono">{{ formatarPercentual(i.percentual) }}</td>
+                  <td class="mono">{{ formatarPercentual(i.percentualAcumulado) }}</td>
+                  <td>
+                    @if (i.revisaoTexto || i.revisaoData) {
+                      <span class="badge badge-primario">{{ i.revisaoTexto || formatarData(i.revisaoData) }}</span>
+                    } @else {
+                      —
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+}

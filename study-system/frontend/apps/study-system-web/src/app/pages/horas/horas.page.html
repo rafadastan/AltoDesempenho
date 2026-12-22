@@ -1,0 +1,155 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Controle de horas</h1>
+    <p>Registre as horas cumpridas por semana contra a meta semanal. O alerta é exibido quando o cumprimento fica abaixo de 90%.</p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alerta alerta-erro mb-2" role="alert">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alerta alerta-sucesso mb-2">{{ sucesso() }}</div>
+}
+
+<div class="cartao mb-2">
+  <div class="cartao-titulo">
+    <h2>Novo registro semanal</h2>
+  </div>
+  <form class="form-grade" (ngSubmit)="criar()">
+    <div class="campo">
+      <label for="horas-periodo">Período (ex.: 2026-W51)</label>
+      <input id="horas-periodo" name="periodoSemana" [(ngModel)]="novo.periodoSemana" placeholder="2026-W51" />
+    </div>
+    <div class="campo">
+      <label for="horas-ano">Ano</label>
+      <input id="horas-ano" name="ano" type="number" [(ngModel)]="novo.ano" />
+    </div>
+    <div class="campo">
+      <label for="horas-meta">Meta semanal (ex.: 40h)</label>
+      <input id="horas-meta" name="meta" [(ngModel)]="novo.meta" placeholder="40h" />
+    </div>
+    <div class="linha">
+      <button type="submit" class="btn" [disabled]="salvando()">{{ salvando() ? 'Criando...' : 'Criar registro' }}</button>
+    </div>
+  </form>
+</div>
+
+@if (carregando()) {
+  <div class="vazio">Carregando registros...</div>
+} @else if (registros().length === 0) {
+  <div class="vazio">Nenhum registro semanal cadastrado.</div>
+} @else {
+  <div class="cartao mb-2">
+    <div class="cartao-titulo">
+      <h2>Registros ({{ registros().length }})</h2>
+    </div>
+    <div class="linha">
+      @for (r of registros(); track r.id) {
+        <button
+          type="button"
+          class="btn btn-pequeno"
+          [class.btn-secundario]="selecionado()?.id !== r.id"
+          (click)="selecionadoId.set(r.id)"
+        >
+          {{ r.periodoSemana }}/{{ r.ano }}
+          @if (r.alertaMeta) {
+            <span class="badge badge-alerta">alerta</span>
+          }
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (selecionado(); as reg) {
+    <div class="grade grade-4 mb-2">
+      <div class="stat">
+        <div class="stat-rotulo">Meta semanal (snapshot)</div>
+        <div class="stat-valor">{{ formatarSegundos(reg.metaSemanalSnapshotSegundos) }}</div>
+        <div class="stat-detalhe">Fixa no momento da criação</div>
+      </div>
+      <div class="stat">
+        <div class="stat-rotulo">Horas cumpridas</div>
+        <div class="stat-valor">{{ formatarSegundos(reg.horasCumpridasSegundos) }}</div>
+        <div class="stat-detalhe">Soma dos dias</div>
+      </div>
+      <div class="stat">
+        <div class="stat-rotulo">Cumprimento</div>
+        <div class="stat-valor">{{ formatarPercentual(reg.percentualCumprimento) }}</div>
+        <div class="stat-detalhe">
+          @if (reg.alertaMeta) {
+            <span class="badge badge-alerta">Abaixo de 90%</span>
+          } @else {
+            <span class="badge badge-sucesso">Dentro da meta</span>
+          }
+        </div>
+      </div>
+      <div class="stat">
+        <div class="stat-rotulo">Ações</div>
+        <div class="stat-detalhe">
+          <button type="button" class="btn btn-pequeno mt-1" (click)="salvar()">Salvar registro</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cartao mb-2">
+      <div class="cartao-titulo">
+        <h2>Horas por dia</h2>
+      </div>
+      <div class="pill-dias mb-2">
+        @for (d of dias; track d.valor) {
+          <div class="pill-dia">
+            <span>{{ d.nome.slice(0, 3) }}</span>
+            <strong class="mono">{{ formatarSegundos(duracaoDia(reg, d.valor)) }}</strong>
+          </div>
+        }
+      </div>
+
+      <form class="form-grade" (ngSubmit)="definirDia()">
+        <div class="campo">
+          <label for="dia-semana">Dia</label>
+          <select id="dia-semana" name="diaSemana" [(ngModel)]="dia.diaSemana">
+            @for (d of dias; track d.valor) {
+              <option [ngValue]="d.valor">{{ d.nome }}</option>
+            }
+          </select>
+        </div>
+        <div class="campo">
+          <label for="dia-duracao">Duração (ex.: 2h ou 90min)</label>
+          <input id="dia-duracao" name="duracao" [(ngModel)]="dia.duracao" />
+        </div>
+        <div class="linha">
+          <button type="submit" class="btn btn-pequeno">Definir dia</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="cartao">
+      <div class="cartao-titulo">
+        <h2>Detalhamento</h2>
+      </div>
+      @if (reg.dias.length === 0) {
+        <div class="vazio">Nenhum dia informado ainda.</div>
+      } @else {
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Dia</th>
+                <th>Duração</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (d of reg.dias; track d.diaSemana) {
+                <tr>
+                  <td>{{ nomeDia(d.diaSemana) }}</td>
+                  <td class="mono">{{ formatarSegundos(d.duracaoSegundos) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+}

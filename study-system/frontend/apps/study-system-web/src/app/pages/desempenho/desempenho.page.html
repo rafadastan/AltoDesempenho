@@ -1,0 +1,160 @@
+<div class="cabecalho-pagina">
+  <div>
+    <h1>Desempenho por tópico</h1>
+    <p>Contagens de questões por tópico, rendimento (certas ÷ total), alerta de rendimento abaixo de 50% e revisões 1 a 5.</p>
+  </div>
+</div>
+
+@if (erro()) {
+  <div class="alerta alerta-erro mb-2" role="alert">{{ erro() }}</div>
+}
+@if (sucesso()) {
+  <div class="alerta alerta-sucesso mb-2">{{ sucesso() }}</div>
+}
+
+<div class="cartao mb-2">
+  <div class="cartao-titulo">
+    <h2>{{ editandoId() ? 'Editar desempenho' : 'Novo desempenho' }}</h2>
+  </div>
+  @if (topicos().length === 0) {
+    <div class="vazio">Cadastre disciplinas e tópicos antes de registrar desempenho.</div>
+  } @else {
+    <form class="form-grade" (ngSubmit)="salvar()">
+      <div class="campo">
+        <label for="des-disc">Disciplina</label>
+        <select id="des-disc" name="disciplinaId" [(ngModel)]="form.disciplinaId" (ngModelChange)="form.topicoId = ''">
+          @for (d of disciplinas(); track d.id) {
+            <option [value]="d.id">{{ d.nome }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="des-top">Tópico</label>
+        <select id="des-top" name="topicoId" [(ngModel)]="form.topicoId">
+          <option value="">Selecione</option>
+          @for (t of topicosDaDisciplina(); track t.id) {
+            <option [value]="t.id">{{ t.nome }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="des-total">Total de questões</label>
+        <input id="des-total" name="total" type="number" min="0" [(ngModel)]="form.totalQuestoes" />
+      </div>
+      <div class="campo">
+        <label for="des-certas">Certas</label>
+        <input id="des-certas" name="certas" type="number" min="0" [(ngModel)]="form.certas" />
+      </div>
+      <div class="campo">
+        <label for="des-erradas">Erradas</label>
+        <input id="des-erradas" name="erradas" type="number" min="0" [(ngModel)]="form.erradas" />
+      </div>
+      <div class="campo">
+        <label for="des-brancas">Brancas</label>
+        <input id="des-brancas" name="brancas" type="number" min="0" [(ngModel)]="form.brancas" />
+      </div>
+      <div class="campo campo-largo">
+        <label for="des-status">Status (texto livre, até 60 caracteres)</label>
+        <input id="des-status" name="status" maxlength="60" [(ngModel)]="form.statusTexto" placeholder="Ex.: Em andamento" />
+      </div>
+      <div class="linha">
+        <button type="submit" class="btn" [disabled]="salvando()">
+          {{ salvando() ? 'Salvando...' : editandoId() ? 'Salvar alterações' : 'Registrar desempenho' }}
+        </button>
+        @if (editandoId()) {
+          <button type="button" class="btn btn-secundario" (click)="cancelarEdicao()">Cancelar</button>
+        }
+      </div>
+    </form>
+  }
+</div>
+
+<div class="cartao">
+  <div class="cartao-titulo">
+    <h2>Desempenhos ({{ desempenhos().length }})</h2>
+    <div class="linha">
+      <select
+        aria-label="Filtrar por disciplina"
+        name="filtroDisciplina"
+        [ngModel]="filtroDisciplinaId()"
+        (ngModelChange)="filtroDisciplinaId.set($event); carregar()"
+      >
+        <option value="">Todas as disciplinas</option>
+        @for (d of disciplinas(); track d.id) {
+          <option [value]="d.id">{{ d.nome }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (carregando()) {
+    <div class="vazio">Carregando...</div>
+  } @else if (desempenhos().length === 0) {
+    <div class="vazio">Nenhum desempenho registrado.</div>
+  } @else {
+    <div class="tabela-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Disciplina / Tópico</th>
+            <th>Status</th>
+            <th>Total</th>
+            <th>Certas</th>
+            <th>Erradas</th>
+            <th>Brancas</th>
+            <th>Rendimento</th>
+            <th>Revisões</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of desempenhos(); track d.id) {
+            <tr>
+              <td>
+                <strong>{{ nomeTopico(d.topicoId) }}</strong>
+                <div class="texto-suave">{{ nomeDisciplina(d.disciplinaId) }}</div>
+              </td>
+              <td>
+                @if (d.statusTexto) {
+                  <span class="badge">{{ d.statusTexto }}</span>
+                } @else {
+                  —
+                }
+              </td>
+              <td class="mono">{{ d.totalQuestoes }}</td>
+              <td class="mono">{{ d.certas }}</td>
+              <td class="mono">{{ d.erradas }}</td>
+              <td class="mono">{{ d.brancas }}</td>
+              <td>
+                <span class="mono">{{ formatarPercentual(d.rendimento) }}</span>
+                @if (d.alertaRendimentoBaixo) {
+                  <span class="badge badge-erro">baixo</span>
+                }
+              </td>
+              <td>
+                <div class="linha">
+                  @for (n of revisoes; track n) {
+                    <button
+                      type="button"
+                      class="btn btn-pequeno"
+                      [class.btn-secundario]="!revisaoConcluida(d, n)"
+                      [class.btn-fantasma]="revisaoConcluida(d, n)"
+                      [attr.aria-label]="'Alternar revisão ' + n"
+                      [title]="'Revisão ' + n"
+                      (click)="alternarRevisao(d, n)"
+                    >
+                      R{{ n }}{{ revisaoConcluida(d, n) ? ' ✓' : '' }}
+                    </button>
+                  }
+                </div>
+              </td>
+              <td>
+                <button type="button" class="btn btn-secundario btn-pequeno" (click)="editar(d)">Editar</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
