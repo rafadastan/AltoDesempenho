@@ -25,7 +25,9 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.css"]
+            "styles": [
+              "src/styles.css"
+            ]
           },
           "configurations": {
             "production": {
@@ -61,6 +63,9 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
+            "allowedHosts": [
+              "herbal-climatic-unsealed.ngrok-free.dev"
+            ], 
             "proxyConfig": "proxy.conf.json"
           },
           "configurations": {
